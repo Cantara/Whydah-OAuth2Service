@@ -38,6 +38,256 @@ units:
     type: component
     description: OpenID Connect layer — ID token generation, discovery document, and JWKS endpoint.
 
+  # Topic-specific skills (2026-12-11 scoping pass). Each is a deep dive on one
+  # mechanism in this repo; .claude/skills/whydah-support-services.yaml remains
+  # the broad-coverage entry point for the whole Whydah-OAuth2Service family.
+  - id: whydah-oauth2-authorization-code-session-lifecycle
+    path: .claude/skills/whydah-oauth2-authorization-code-session-lifecycle/SKILL.md
+    kind: skill
+    intent: "How is an OAuth2 authorization code minted, stored, and redeemed across the pre-login and post-login session objects, and where does the nonce actually travel?"
+    scope: project
+    audience: [agent]
+    triggers: [authorization code, nonce, session lifecycle, UserAuthorizationSession, SSOUserSessionRepository]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-basic-auth-parsing-duplication
+    path: .claude/skills/whydah-oauth2-basic-auth-parsing-duplication/SKILL.md
+    kind: skill
+    intent: "Where does Whydah-OAuth2Service parse the Authorization: Basic client_id:client_secret header, and which of the duplicated call sites/shadow copies actually run?"
+    scope: project
+    audience: [agent]
+    triggers: [basic auth, client_secret parsing, OAuth2ProxyTokenResource, duplicated logic]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-client-registration-validation
+    path: .claude/skills/whydah-oauth2-client-registration-validation/SKILL.md
+    kind: skill
+    intent: "How does ClientRepository map an OAuth2 client_id to a Whydah applicationID, and how does isClientValid/getClient decide a client is real (including the CLIENT_ID backdoor)?"
+    scope: project
+    audience: [agent]
+    triggers: [client_id, ClientRepository, ClientService, client validation, HIDDEN application]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-config-property-loading
+    path: .claude/skills/whydah-oauth2-config-property-loading/SKILL.md
+    kind: skill
+    intent: "What is the four-step property-loading hierarchy in net.whydah.util.Configuration, and why don't the three real deployment paths line up with it the same way?"
+    scope: project
+    audience: [agent]
+    triggers: [Configuration.java, application.properties, application_override, config key, Docker config_override]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-cors-and-jersey-request-filters
+    path: .claude/skills/whydah-oauth2-cors-and-jersey-request-filters/SKILL.md
+    kind: skill
+    intent: "Why can Jetty's ConstraintSecurityHandler 401 a CORS preflight before Jersey's CorsFilter ever runs, and what does a new resource need to avoid that?"
+    scope: project
+    audience: [agent]
+    triggers: [CORS, CorsFilter, ConstraintSecurityHandler, preflight, no_constraint]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-credentialstore-session-bootstrap
+    path: .claude/skills/whydah-oauth2-credentialstore-session-bootstrap/SKILL.md
+    kind: skill
+    intent: "How does CredentialStore bootstrap its connection to STS/UAS at startup, and what does hasWhydahConnection() actually verify versus not?"
+    scope: project
+    audience: [agent]
+    triggers: [CredentialStore, startup failure, User admin is not logged in, hasApplicationToken, WhydahApplicationSession2]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-docker-ops-deployment
+    path: .claude/skills/whydah-oauth2-docker-ops-deployment/SKILL.md
+    kind: skill
+    intent: "What do the Dockerfile, supervisord, cron, and config_override_templates under Docker/ actually do, and is this still the live deployment path?"
+    scope: project
+    audience: [agent]
+    triggers: [Docker, supervisord, crontab, logrotate, config_override_templates]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-error-code-catalog
+    path: .claude/skills/whydah-oauth2-error-code-catalog/SKILL.md
+    kind: skill
+    intent: "How does the AppExceptionCode catalog number and classify errors, and what code range/HTTP status should a new error case use?"
+    scope: project
+    audience: [agent]
+    triggers: [AppException, AppExceptionCode, error code, ExceptionConfig, new error response]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-integration-test-harness
+    path: .claude/skills/whydah-oauth2-integration-test-harness/SKILL.md
+    kind: skill
+    intent: "How does the TestServer + rest-assured pattern boot a real embedded Whydah-OAuth2Service for integration tests, and what shared-state hazards make tests hang or bleed into each other?"
+    scope: project
+    audience: [agent]
+    triggers: [TestServer, rest-assured, integration test, HK2 wiring test, test hangs]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-jersey-hk2-version-pin-gotcha
+    path: .claude/skills/whydah-oauth2-jersey-hk2-version-pin-gotcha/SKILL.md
+    kind: skill
+    intent: "Why is jersey.version pinned to the 3.1.x line, and what breaks (AbstractBinder relocation) if a Renovate PR bumps it to 4.x?"
+    scope: project
+    audience: [agent]
+    triggers: [jersey.version, AbstractBinder, Renovate, JerseyConfig, dependency bump]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-jwt-dual-signing-modes
+    path: .claude/skills/whydah-oauth2-jwt-dual-signing-modes/SKILL.md
+    kind: skill
+    intent: "JwtUtils has HS256 (ConstantValues.KEYSECRET) and RS256 (RSAKeyFactory) signing paths — which one is actually live, and which method should new code call?"
+    scope: project
+    audience: [agent]
+    triggers: [JwtUtils, HS256, RS256, KEYSECRET, RSAKeyFactory, JWT signing]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-jwtroles-tag-convention
+    path: .claude/skills/whydah-oauth2-jwtroles-tag-convention/SKILL.md
+    kind: skill
+    intent: "How does the jwtroles-<scope> Application Tag control which roles become role_* JWT claims, including the exact-match/prefix-wildcard rule and scope-casing mismatch?"
+    scope: project
+    audience: [agent]
+    triggers: [jwtroles, role_ claim, Application Tag, AccessTokenMapper, ClientService.buildClient]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-oidc-discovery-document
+    path: .claude/skills/whydah-oauth2-oidc-discovery-document/SKILL.md
+    kind: skill
+    intent: "OAuth2DiscoveryResource's /.well-known/openid-configuration is hand-built literal JSON — which advertised fields can drift from what the service actually supports?"
+    scope: project
+    audience: [agent]
+    triggers: [OAuth2DiscoveryResource, openid-configuration, discovery document, scope drift, OIDC conformance]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-pkce-verification
+    path: .claude/skills/whydah-oauth2-pkce-verification/SKILL.md
+    kind: skill
+    intent: "How does the PKCE code_challenge/code_verifier flow work end to end (CodeChallengeMethod, capture at /authorize, verification in TokenService)?"
+    scope: project
+    audience: [agent]
+    triggers: [PKCE, code_challenge, code_verifier, CodeChallengeMethod, Transform algorithm not supported]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-rp-initiated-logout
+    path: .claude/skills/whydah-oauth2-rp-initiated-logout/SKILL.md
+    kind: skill
+    intent: "How does /logout dispatch between the legacy-OAuth2 path and OIDC RP-Initiated Logout 1.0, and why is the confirmation dialog hardcoded off?"
+    scope: project
+    audience: [agent]
+    triggers: [logout, Oauth2ProxyLogoutResource, post_logout_redirect_uri, id_token_hint, RP-Initiated Logout]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-rsa-jwks-key-lifecycle
+    path: .claude/skills/whydah-oauth2-rsa-jwks-key-lifecycle/SKILL.md
+    kind: skill
+    intent: "How do RSAKeyFactory/RSAKeyHelper store RSA key pairs in a Hazelcast map, sync them to disk, and resolve a token's kid to a public key for jwks.json?"
+    scope: project
+    audience: [agent]
+    triggers: [jwks.json, RSAKeyFactory, RSAKeyHelper, HazelcastMapHelper, kid, rsa_keyid]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-shade-plugin-slf4j-gotcha
+    path: .claude/skills/whydah-oauth2-shade-plugin-slf4j-gotcha/SKILL.md
+    kind: skill
+    intent: "Why does the maven-shade-plugin config exclude org/slf4j/** from valuereporter-agent specifically, and what breaks if that filter is removed?"
+    scope: project
+    audience: [agent]
+    triggers: [maven-shade-plugin, valuereporter-agent, slf4j, logging to NOP, shade filter]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-token-endpoint-grant-dispatch
+    path: .claude/skills/whydah-oauth2-token-endpoint-grant-dispatch/SKILL.md
+    kind: skill
+    intent: "OAuth2ProxyTokenResource exposes /token three times (GET, POST, form-POST) with separate param lists — where do they diverge, and what silently gets dropped on the form-POST path?"
+    scope: project
+    audience: [agent]
+    triggers: [OAuth2ProxyTokenResource, /token, grant_type, form-urlencoded, new grant type]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
+  - id: whydah-oauth2-userinfo-and-verify-endpoints
+    path: .claude/skills/whydah-oauth2-userinfo-and-verify-endpoints/SKILL.md
+    kind: skill
+    intent: "How do /userinfo, /verify, and /token/dummy differ in what they check and return after token issuance, and why is /token/dummy behind HTTP Basic Auth unexpectedly?"
+    scope: project
+    audience: [agent]
+    triggers: [userinfo, OAuth2ProxyVerifyResource, OAuth2DummyResource, /token/dummy, servlet constraint path-spec]
+    load_eligible: true
+    action_scope:
+      # Reference/explainer skills: read and search the codebase, run builds/tests
+      # to confirm a claim. None of them write code on their own.
+      tools: [Read, Grep, Bash]
+
 # Serving Endpoint Binding (KCP SPEC v0.26 §3.12): authoritative manifest URL
 # and authorized MCP representative. Ignored by pre-0.26 verifiers.
 serving:
