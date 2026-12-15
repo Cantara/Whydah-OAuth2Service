@@ -31,6 +31,7 @@ import net.whydah.service.oauth2proxyserver.OAuth2ProxyTokenResource;
 import net.whydah.service.oauth2proxyserver.OAuth2ProxyVerifyResource;
 import net.whydah.service.oauth2proxyserver.OAuth2UserResource;
 import net.whydah.service.oauth2proxyserver.Oauth2ProxyLogoutResource;
+import net.whydah.util.ClientIDUtil;
 import net.whydah.util.Configuration;
 
 public class Main {
@@ -83,6 +84,14 @@ public class Main {
         context.setContextPath(CONTEXT_PATH);
         
         webappPort = Configuration.getInt("service.port");
+
+        // Fail fast if the client_id key secret/padding is not configured.
+        try {
+            ClientIDUtil.ensureConfigured();
+        } catch (ExceptionInInitializerError e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            throw new IllegalStateException(cause.getMessage(), cause);
+        }
         
         // No Spring context needed - pure HK2
         

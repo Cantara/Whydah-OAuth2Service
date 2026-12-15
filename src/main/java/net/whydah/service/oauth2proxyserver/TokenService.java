@@ -126,7 +126,7 @@ public class TokenService {
 			log.info("TokenService - createAccessToken - refresh_token");
 			accessToken = refreshAccessToken(client_id, refresh_token, nonce);
 		}
-		log.info("TokenService - createAccessToken - accessToken:" + accessToken);
+		log.debug("TokenService - createAccessToken - accessToken built: {} (length {})", accessToken != null, accessToken == null ? 0 : accessToken.length());
 		return accessToken;
 	}
 
@@ -210,7 +210,7 @@ public class TokenService {
 
 	public String buildAccessToken(String client_id, String theUsersAuthorizationCode, String nonce, UserAuthorizationSession userAuthorizationSession) throws Exception, AppException {
 		log.info("buildAccessToken called");
-		log.info("buildAccessToken - /token got code: {}", theUsersAuthorizationCode);
+		log.debug("buildAccessToken - /token got code (length {})", theUsersAuthorizationCode == null ? 0 : theUsersAuthorizationCode.length());
 		log.info("buildAccessToken - /token got nonce: {}", nonce);
 		log.info("buildAccessToken - /token got client_id: {}", client_id);
 		
@@ -235,7 +235,7 @@ public class TokenService {
 	public String refreshAccessToken(String client_id, String refresh_token, String nonce) throws Exception, AppException {
 		try {
 			log.info("refreshAccessToken called");
-			log.info("refreshAccessToken - /token got refresh_token: {}", refresh_token);
+			log.debug("refreshAccessToken - /token got refresh_token (length {})", refresh_token == null ? 0 : refresh_token.length());
 			log.info("refreshAccessToken - /token got client_id: {}", client_id);
 			log.info("refreshAccessToken - /token got nonce: {}", nonce);
 

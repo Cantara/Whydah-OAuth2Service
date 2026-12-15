@@ -23,22 +23,52 @@ public class ClientIDUtil {
     private static SecretKeyFactory factory;// = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
     static IvParameterSpec iv;
 
+    static final String PADDING_KEY = "oauth2.module.padding";
+    static final String KEYSECRET_KEY = "oauth2.module.keysecret";
+
     static {
         try {
             factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-            iv = new IvParameterSpec("0000000000000000".getBytes());
-            padding = Configuration.getString("oauth2.module.padding");
-            keyPassword = Configuration.getString("oauth2.module.keysecret");
-            log.info("Resolved oauth padding and keysecret from configuration");
-            key = generateNewKey(keyPassword);
         } catch (Exception e) {
-            padding = "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111";
-            keyPassword = "myKeyPassword";
-            key = generateNewKey(keyPassword);
-            log.error("Error in resolving oauth padding and keysecret from configuration - using built-in fallback");
+            throw new IllegalStateException("ClientIDUtil: PBKDF2WithHmacSHA256 is not available in this JVM", e);
         }
-        log.info("padding:" + padding);
-        log.info("keyPassword:" + keyPassword);
+        iv = new IvParameterSpec("0000000000000000".getBytes());
+        padding = Configuration.getString(PADDING_KEY);
+        keyPassword = Configuration.getString(KEYSECRET_KEY);
+        key = deriveKeyOrFail(padding, keyPassword);
+        log.info("Resolved {} and {} from configuration", PADDING_KEY, KEYSECRET_KEY);
+    }
+
+    /**
+     * Forces the configuration check above to run. Call it at service startup so a
+     * missing or unusable {@value #PADDING_KEY} / {@value #KEYSECRET_KEY} stops the
+     * service immediately instead of surfacing on the first client request.
+     */
+    public static void ensureConfigured() {
+        // The static initializer has run (or thrown) by the time we get here.
+    }
+
+    /**
+     * Validates the configured padding and key secret and derives the AES key.
+     * There is deliberately no built-in fallback: a hard-coded secret would make every
+     * client_id and refresh token predictable.
+     */
+    static Key deriveKeyOrFail(String padding, String keyPassword) {
+        if (padding == null || padding.trim().isEmpty()) {
+            throw new IllegalStateException("ClientIDUtil: required configuration property '" + PADDING_KEY
+                    + "' is missing or empty. Set it in application.properties or the override file.");
+        }
+        if (keyPassword == null || keyPassword.trim().isEmpty()) {
+            throw new IllegalStateException("ClientIDUtil: required configuration property '" + KEYSECRET_KEY
+                    + "' is missing or empty. Set it in application.properties or the override file.");
+        }
+        Key derived = generateNewKey(keyPassword, padding);
+        if (derived == null) {
+            throw new IllegalStateException("ClientIDUtil: unable to derive the client_id key from '" + KEYSECRET_KEY
+                    + "' and '" + PADDING_KEY + "'. '" + PADDING_KEY + "' must be at least 15 characters and"
+                    + " at least as long as '" + KEYSECRET_KEY + "'.");
+        }
+        return derived;
     }
 
     public static String getApplicationId(String clientId) {
@@ -52,19 +82,18 @@ public class ClientIDUtil {
     }
 
     public static String getClientID(String applicationId) {
-        log.info("Resolving applicationId:" + applicationId);
+        log.debug("Resolving clientId for applicationId:{}", applicationId);
         if (applicationId == null || applicationId.length() < 3) {
             return "null";
         }
         String xorString = xorHex(applicationId, padding);
-        log.info("Padded applicationId:" + xorString);
 
         //if (key == null) {
             key = generateNewKey(keyPassword);
         //}
 
         String clientID = encrypt(xorString, key);
-        log.info("Resolved clientId:" + clientID);
+        log.debug("Resolved clientId:{}", clientID);
         return clientID;
     }
 
@@ -120,9 +149,7 @@ public class ClientIDUtil {
             final byte[] encValue = c.doFinal(valueEnc.getBytes());
             encryptedVal = Base64.getEncoder().encodeToString(encValue);
         } catch (Exception ex) {
-            log.warn("key:" + key);
-            log.warn("encryptedValue:" + valueEnc);
-            log.error("The Exception is=", ex);
+            log.error("Unable to encrypt value (length {})", valueEnc == null ? 0 : valueEnc.length(), ex);
         }
 
         return validateEncodedString(encryptedVal);
@@ -147,22 +174,21 @@ public class ClientIDUtil {
             final byte[] decValue = c.doFinal(decorVal);
             decryptedValue = new String(decValue);
         } catch (Exception ex) {
-            log.warn("key:" + key);
-            log.warn("encryptedValue:" + encryptedValue);
-            log.error("The Exception is=", ex);
+            log.error("Unable to decrypt value (length {})", encryptedValue == null ? 0 : encryptedValue.length(), ex);
         }
 
         return decryptedValue;
     }
 
     private static Key generateNewKey(String keypassword) {
-        log.info("generateNewKey-keyPassword:" + keypassword);
-        log.info("generateNewKey-padding:" + padding);
+        return generateNewKey(keypassword, padding);
+    }
+
+    private static Key generateNewKey(String keypassword, String padding) {
         try {
 //            String paddedKeyPass=xorHex(keypassword.toCharArray(),padding);
             String paddedKeyPass = keypassword + padding.substring(keypassword.length());
             paddedKeyPass = paddedKeyPass.substring(0, 15);
-            log.info("generateNewKey-paddedKeyPass:" + paddedKeyPass);
             char[] password = paddedKeyPass.toCharArray();
             byte[] salt = "jkjk".getBytes();
             /* Derive the key, given password and salt. */
@@ -171,8 +197,8 @@ public class ClientIDUtil {
             SecretKey secret = new SecretKeySpec(tmp.getEncoded(), "AES");
             return secret;
         } catch (Exception e) {
-            log.info("generateNewKey-padding:" + padding);
-            log.error("The Exception is=", e);
+            // Do not log the password, padding or derived key material.
+            log.error("Unable to derive key: {}", e.getClass().getSimpleName());
             return null;
         }
     }
