@@ -150,7 +150,7 @@ public class AccessTokenMapper {
 //            }
             result = tokenBuilder.build().toString();
         }
-        log.info("token built: {}", result);
+        log.debug("token built (length {})", result == null ? 0 : result.length());
         return result;
     }
 
@@ -191,7 +191,7 @@ public class AccessTokenMapper {
 
         accessToken = tokenBuilder.build().toString();
 
-        log.info("buildTokenForClientCredentialGrantType built: {}", accessToken);
+        log.debug("buildTokenForClientCredentialGrantType built (length {})", accessToken == null ? 0 : accessToken.length());
         return accessToken;
     }
 

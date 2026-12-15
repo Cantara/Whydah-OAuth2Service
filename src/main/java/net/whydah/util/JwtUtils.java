@@ -11,43 +11,20 @@ import org.slf4j.LoggerFactory;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwsHeader;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.Locator;
+import io.jsonwebtoken.LocatorAdapter;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.SigningKeyResolverAdapter;
 import io.jsonwebtoken.UnsupportedJwtException;
 import jakarta.servlet.http.HttpServletRequest;
-import net.whydah.commands.config.ConstantValues;
 
 
 
 public class JwtUtils {
 	private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
-
-	public static String generateJwtToken(String jti, String subject, String issuer, String audience, Map<String, Object> claims, Date expiration) {	
-		return Jwts.builder()
-				.setSubject(subject)
-				.setId(jti)
-				.setIssuer(issuer)
-				.setAudience(audience)
-				.setClaims(claims)
-				.setIssuedAt(Date.from(Instant.now().minus(Duration.ofMinutes(2))))
-				//.setExpiration(Date.from(expiration.toInstant().plus(Duration.ofMinutes(2))))
-				.setExpiration(expiration)
-				.signWith(SignatureAlgorithm.HS256, ConstantValues.KEYSECRET)
-				.compact();
-	}
-
-	public static String generateJwtToken(Map<String, Object> claims, Date expiration) {	
-		return Jwts.builder()
-				.setClaims(claims)
-				.setIssuedAt(Date.from(Instant.now().minus(Duration.ofMinutes(2))))
-				//.setExpiration(Date.from(expiration.toInstant().plus(Duration.ofMinutes(2))))
-				.setExpiration(expiration)
-				.signWith(SignatureAlgorithm.HS256, ConstantValues.KEYSECRET)
-				.compact();
-	}
 
 	public static String generateRSAJwtToken(Map<String, Object> claims, Date expiration) {	
 		return Jwts.builder()
@@ -64,20 +41,39 @@ public class JwtUtils {
 
 	}
 
-	static SigningKeyResolverAdapter keyResolver = new SigningKeyResolverAdapter() {
+	/** The only signature algorithm accepted when verifying tokens issued by this service. */
+	static final String REQUIRED_ALG = "RS256";
+
+	/**
+	 * Resolves the RSA public key by kid, but only for RS256-signed tokens. Any other
+	 * header alg (HS256, RS512, ...) is rejected before a key is handed out, so a token
+	 * can never pick its own verification algorithm. Unsecured (alg=none) tokens are
+	 * rejected by the jjwt parser itself, since unsecured JWS support is off by default.
+	 */
+	static final Locator<Key> keyLocator = new LocatorAdapter<Key>() {
 		@Override
-		public Key resolveSigningKey(JwsHeader header, Claims claims) {
-			final String keyId = header.getKeyId();
-			return RSAKeyFactory.findPublicKey(keyId);	
+		protected Key locate(JwsHeader header) {
+			if (!REQUIRED_ALG.equals(header.getAlgorithm())) {
+				throw new UnsupportedJwtException("Unsupported JWT signature algorithm: " + header.getAlgorithm());
+			}
+			return RSAKeyFactory.findPublicKey(header.getKeyId());
 		}
 	};
 
+	private static Jws<Claims> verifyRSAJwtToken(String token) {
+		Jws<Claims> jws = Jwts.parser().keyLocator(keyLocator).build().parseSignedClaims(token.replace("\"", ""));
+		// Defence in depth: the locator already enforces this, check the verified header too.
+		if (!REQUIRED_ALG.equals(jws.getHeader().getAlgorithm())) {
+			throw new UnsupportedJwtException("Unsupported JWT signature algorithm: " + jws.getHeader().getAlgorithm());
+		}
+		return jws;
+	}
+
 	public static Claims parseRSAJwtToken(String token) {
 		try {
-			return Jwts.parser().setSigningKeyResolver(keyResolver).build().parseClaimsJws(token.replace("\"", "")).getBody();
+			return verifyRSAJwtToken(token).getPayload();
 		} catch (Exception e) {
-			final String errorMessage = "Unable to validate the access token - " + token;
-			logger.error(errorMessage);
+			logger.error("Unable to validate the access token - {}: {}", e.getClass().getSimpleName(), e.getMessage());
 			return null;
 		}
 	}
@@ -95,13 +91,9 @@ public class JwtUtils {
 	}
 
 
-	public static Claims getClaims(String token) {
-		return Jwts.parser().setSigningKey(ConstantValues.KEYSECRET).build().parseClaimsJws(token).getBody();
-	}
-
 	public static boolean validateRSAJwtToken(String authToken) {
 		try {
-			Jwts.parser().setSigningKeyResolver(keyResolver).build().parseClaimsJws(authToken.replace("\"", ""));
+			verifyRSAJwtToken(authToken);
 			return true;
 		} catch (MalformedJwtException e) {
 			logger.error("Invalid JWT token: {}", e.getMessage());

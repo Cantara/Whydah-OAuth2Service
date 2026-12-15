@@ -83,7 +83,6 @@ public class OAuth2ProxyTokenResource {
             client_id = findClientId(basicAuth);
             log.info("buildTokenGet query clientId:" + client_id);
             client_secret = findClientSecret(basicAuth);
-            log.info("buildTokenGet query client_secret:" + client_secret);
         }
         log.info("buildTokenGet query param nonce:" + nonce);
 
@@ -156,7 +155,6 @@ public class OAuth2ProxyTokenResource {
                 client_id = findClientId(basicAuth);
                 log.info("buildTokenFromFormParameters form clientId:" + client_id);
                 client_secret = findClientSecret(basicAuth);
-                log.info("buildTokenFromFormParameters form client_secret:" + client_secret);
             }
 
             if (code == null) {
@@ -223,7 +221,6 @@ public class OAuth2ProxyTokenResource {
                 client_id = findClientId(basicAuth);
                 log.info("buildTokenPost query clientId:" + client_id);
                 client_secret = findClientSecret(basicAuth);
-                log.info("buildTokenPost query client_secret:" + client_secret);
             }
             log.info("buildTokenPost query param nonce:" + nonce);
 
@@ -249,7 +246,7 @@ public class OAuth2ProxyTokenResource {
                     response = Response.status(Response.Status.FORBIDDEN).build();
                 }
             } else {
-                log.info("Token provided:" + token);
+                log.debug("Token provided (length {})", token.length());
                 response = Response.ok(token)
                 		.header("Cache-Control", "no-store")
                 		.header("Pragma", "no-cache")
@@ -268,7 +265,7 @@ public class OAuth2ProxyTokenResource {
         if (credentials != null && credentials.length > 0) {
             clientId = credentials[0];
         }
-        log.info("Found clientId:" + clientId + " from basicAuth:" + basicAuth);
+        log.info("Found clientId:{} from basic auth", clientId);
         return clientId;
     }
 
@@ -278,7 +275,7 @@ public class OAuth2ProxyTokenResource {
         if (credentials != null && credentials.length > 1) {
             clientSecret = credentials[1];
         }
-        log.info("Found clientSecret:" + clientSecret + " from basicAuth:" + basicAuth);
+        log.debug("Found clientSecret from basic auth: {}", clientSecret != null);
         return clientSecret;
     }
 
