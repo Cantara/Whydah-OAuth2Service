@@ -13,7 +13,7 @@
 	<properties>
 		<jdk.version>21</jdk.version>
 		<service.name>Whydah-OAuth2Service</service.name>
-		<whydah-admin-sdk-version>3.1.12</whydah-admin-sdk-version>
+		<whydah-admin-sdk-version>3.1.13</whydah-admin-sdk-version>
 		<!-- Stay on the Jersey 3.1.x (jakarta) line: 4.0.x relocated
 		     org.glassfish.jersey.internal.inject.AbstractBinder, which
 		     JerseyConfig.java uses, so a 4.x bump fails to compile. Last release
