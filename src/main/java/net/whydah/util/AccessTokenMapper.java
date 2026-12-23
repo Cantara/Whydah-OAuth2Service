@@ -242,7 +242,7 @@ public class AccessTokenMapper {
         Map<String, Object> roles = getUserAppRoles(userToken, applicationId, userAuthorizedScope, jwtRolesByScope);        
         claims.putAll(roles);
 
-        return JwtUtils.generateRSAJwtToken(claims, expiration);
+        return JwtUtils.generateIdToken(clientId, claims, expiration);
     }
 
 	public static Map<String, Object> getUserAppRoles(UserToken userToken, String applicationId,
