@@ -1,7 +1,10 @@
 package net.whydah.service.oauth2proxyserver;
 
 import java.net.MalformedURLException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 import javax.json.Json;
 import javax.json.JsonObjectBuilder;
@@ -18,6 +21,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import net.whydah.commands.config.ConstantValues;
 import net.whydah.util.RSAKeyFactory;
+import net.whydah.util.pqc.HybridKeyFactory;
 
 @Path(OAuth2DiscoveryResource.OAUTH2DISCOVERY_PATH)
 @Produces(MediaType.APPLICATION_JSON)
@@ -66,6 +70,15 @@ public class OAuth2DiscoveryResource {
     @GET
     @Path("/jwks.json")
     public Response getJWKS(@Context HttpServletRequest request) throws Exception {
-        return Response.ok(mapper.writeValueAsString(new JWKSet(RSAKeyFactory.getRsaKeys()).toJSONObject())).build();
+        Map<String, Object> jwks = new JWKSet(RSAKeyFactory.getRsaKeys()).toJSONObject();
+        // PQC prototype: the hybrid key is listed only while the opt-in list is non-empty.
+        // It is NOT advertised in id_token_signing_alg_values_supported above.
+        Map<String, Object> hybrid = HybridKeyFactory.publicJwk();
+        if (hybrid != null) {
+            List<Object> keys = new ArrayList<>((List<?>) jwks.get("keys"));
+            keys.add(hybrid);
+            jwks.put("keys", keys);
+        }
+        return Response.ok(mapper.writeValueAsString(jwks)).build();
     }
 }

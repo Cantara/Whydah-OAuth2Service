@@ -249,6 +249,12 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
+		<!-- PQC prototype: ML-DSA-65 (FIPS 204) + Ed25519 for opt-in hybrid id_tokens -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>1.86</version>
+		</dependency>
 		<dependency>
 			<groupId>com.nimbusds</groupId>
 			<artifactId>nimbus-jose-jwt</artifactId>

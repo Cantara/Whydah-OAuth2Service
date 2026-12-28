@@ -164,7 +164,7 @@ public class Oauth2ProxyLogoutResource {
 
 		if(id_token_hint!=null ) {
 
-			Claims claims = JwtUtils.parseRSAJwtToken(id_token_hint);
+			Claims claims = JwtUtils.parseIdTokenHint(id_token_hint);
 			if(claims != null) {
 
 				userTokenId = claims.get("usertoken_id", String.class);

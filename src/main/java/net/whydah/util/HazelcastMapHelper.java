@@ -15,8 +15,10 @@ import com.hazelcast.map.listener.MapListener;
 /**
  * Owns the single Hazelcast member of this JVM.
  *
- * With -Dhazelcast.config=&lt;file&gt; the file decides how members find each other.
- * Without it (or when the file cannot be loaded) the member runs standalone: its own
+ * With -Dhazelcast.config=&lt;file&gt; the file decides how members find each other, and
+ * a file that cannot be loaded stops the service at startup: running alone behind a load
+ * balancer would pass health checks while codes and tokens issued on one node are
+ * unknown on the others. Without the property the member runs standalone: its own
  * cluster name and no discovery. Before this, the fallback was Hazelcast's default
  * (cluster "dev", multicast on), which on a host shared with other Whydah services
  * made OAuth2 try to join their cluster; a Hazelcast 4 cluster refuses a 5.x member,
@@ -51,8 +53,9 @@ public class HazelcastMapHelper {
 				config = new XmlConfigBuilder(xmlFileName).build();
 				log.info("Loaded hazelcast configuration from :" + xmlFileName);
 			} catch (Exception e) {
-				log.error("Not able to load hazelcast configuration {} ({}). Running a standalone member instead",
-						xmlFileName, e.toString());
+				log.error("Not able to load hazelcast configuration {} ({}). Refusing to start", xmlFileName, e.toString());
+				throw new IllegalStateException("Not able to load hazelcast configuration " + xmlFileName
+						+ " (" + e.getClass().getSimpleName() + ")", e);
 			}
 		}
 		if (config == null) {
@@ -72,6 +75,11 @@ public class HazelcastMapHelper {
 		join.getTcpIpConfig().setEnabled(false);
 		join.getAwsConfig().setEnabled(false);
 		return config;
+	}
+
+	/** Starts this JVM's member now, so a bad configuration stops startup instead of the first request. */
+	public static void ensureStarted() {
+		instance();
 	}
 
 	static synchronized HazelcastInstance instance() {

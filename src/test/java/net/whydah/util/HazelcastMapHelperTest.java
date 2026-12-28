@@ -3,6 +3,7 @@ package net.whydah.util;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,15 +22,22 @@ class HazelcastMapHelperTest {
 	}
 
 	@Test
-	void missingConfigFileFallsBackToStandalone() {
-		assertStandalone(HazelcastMapHelper.loadConfig("/nonexistent/dir/hazelcast.xml"));
+	void missingConfigFileRefusesToStart() {
+		assertThrows(IllegalStateException.class, () -> HazelcastMapHelper.loadConfig("/nonexistent/dir/hazelcast.xml"));
 	}
 
 	@Test
-	void unreadableConfigFileFallsBackToStandaloneInsteadOfFailing() throws Exception {
+	void unreadableConfigFileRefusesToStart() throws Exception {
 		Path bad = Files.createTempFile("hazelcast-bad", ".xml");
 		Files.writeString(bad, "<hazelcast><this-is-not-valid/></hazelcast");
-		assertStandalone(HazelcastMapHelper.loadConfig(bad.toString()));
+		assertThrows(IllegalStateException.class, () -> HazelcastMapHelper.loadConfig(bad.toString()));
+	}
+
+	@Test
+	void validConfigFileIsUsed() throws Exception {
+		Path good = Files.createTempFile("hazelcast-good", ".xml");
+		Files.writeString(good, "<hazelcast xmlns=\"http://www.hazelcast.com/schema/config\"><cluster-name>from-file</cluster-name></hazelcast>");
+		assertEquals("from-file", HazelcastMapHelper.loadConfig(good.toString()).getClusterName());
 	}
 
 	@Test

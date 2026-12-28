@@ -20,6 +20,8 @@ import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.UnsupportedJwtException;
 import jakarta.servlet.http.HttpServletRequest;
+import net.whydah.util.pqc.HybridJws;
+import net.whydah.util.pqc.HybridKeyFactory;
 
 
 
@@ -39,6 +41,46 @@ public class JwtUtils {
 
 
 
+	}
+
+	/**
+	 * Signs an id_token. RS256 for every client, except a client on the PQC prototype's
+	 * opt-in list (oauth2.module.pqc_hybrid_clients), whose id_token gets the hybrid
+	 * ML-DSA-65 + Ed25519 signature. Access tokens never come through here.
+	 */
+	public static String generateIdToken(String clientId, Map<String, Object> claims, Date expiration) {
+		if (!HybridKeyFactory.isHybridClient(clientId)) {
+			return generateRSAJwtToken(claims, expiration);
+		}
+		Map<String, Object> body = new java.util.LinkedHashMap<>(claims);
+		body.put("iat", Instant.now().minus(Duration.ofMinutes(2)).getEpochSecond());
+		body.put("exp", expiration.toInstant().getEpochSecond());
+		return HybridJws.sign(body, HybridKeyFactory.getKid(), HybridKeyFactory.getKey());
+	}
+
+	/**
+	 * Verifies an id_token_hint (logout). A hybrid token is accepted only while the PQC
+	 * prototype is on, with exactly its alg and kid; everything else takes the RS256-only path.
+	 */
+	public static Claims parseIdTokenHint(String token) {
+		if (token == null) {
+			return null;
+		}
+		String t = token.replace("\"", "");
+		Map<String, Object> header = HybridJws.header(t);
+		if (header != null && HybridJws.ALG.equals(header.get("alg"))) {
+			if (!HybridKeyFactory.isEnabled()) {
+				logger.error("Unable to validate the id_token_hint - hybrid alg while the PQC prototype is off");
+				return null;
+			}
+			Map<String, Object> verified = HybridJws.verify(t, HybridKeyFactory.getKid(), HybridKeyFactory.getKey());
+			if (verified == null) {
+				logger.error("Unable to validate the hybrid id_token_hint");
+				return null;
+			}
+			return Jwts.claims().add(verified).build();
+		}
+		return parseRSAJwtToken(t);
 	}
 
 	/** The only signature algorithm accepted when verifying tokens issued by this service. */
