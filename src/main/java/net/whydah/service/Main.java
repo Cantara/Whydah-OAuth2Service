@@ -32,6 +32,7 @@ import net.whydah.service.oauth2proxyserver.OAuth2ProxyVerifyResource;
 import net.whydah.service.oauth2proxyserver.OAuth2UserResource;
 import net.whydah.service.oauth2proxyserver.Oauth2ProxyLogoutResource;
 import net.whydah.util.ClientIDUtil;
+import net.whydah.util.HazelcastMapHelper;
 import net.whydah.util.Configuration;
 
 public class Main {
@@ -88,6 +89,14 @@ public class Main {
         // Fail fast if the client_id key secret/padding is not configured.
         try {
             ClientIDUtil.ensureConfigured();
+        } catch (ExceptionInInitializerError e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            throw new IllegalStateException(cause.getMessage(), cause);
+        }
+
+        // Fail fast if -Dhazelcast.config is set but cannot be loaded (see HazelcastMapHelper).
+        try {
+            HazelcastMapHelper.ensureStarted();
         } catch (ExceptionInInitializerError e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             throw new IllegalStateException(cause.getMessage(), cause);
