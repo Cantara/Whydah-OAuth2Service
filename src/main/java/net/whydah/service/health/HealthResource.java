@@ -178,6 +178,7 @@ public class HealthResource {
 
                     buildJson.append("\n     {")
                             .append("\n         \"clientId\":          \"").append(client.getClientId()).append("\",")
+                            .append("\n         \"applicationId\":     \"").append(client.getApplicationId()).append("\",")
                             .append("\n         \"applicationName\":   \"").append(client.getApplicationName()).append("\",")
                             .append("\n         \"applicationUrl\":    \"").append(client.getApplicationUrl()).append("\",")
                             .append("\n         \"redirectUrl\":       \"").append(client.getRedirectUrl()).append("\",")
