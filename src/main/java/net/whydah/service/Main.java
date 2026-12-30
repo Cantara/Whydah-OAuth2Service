@@ -170,6 +170,8 @@ public class Main {
         addConstraintMapping(handler, "/images/*", no_constraint);
         addConstraintMapping(handler, "/css/*", no_constraint);
         addConstraintMapping(handler, HealthResource.HEALTH_PATH, no_constraint);
+        // checks the caller's own OAuth2 client credentials and the oauth2.clients.readers list itself
+        addConstraintMapping(handler, net.whydah.service.clients.ClientsResource.CLIENTS_PATH, no_constraint);
         addConstraintMapping(handler, OAuth2DiscoveryResource.OAUTH2DISCOVERY_PATH + "/*", no_constraint);
         addConstraintMapping(handler, OAuth2ProxyTokenResource.OAUTH2TOKENSERVER_PATH, no_constraint);
         addConstraintMapping(handler, OAuth2ProxyVerifyResource.OAUTH2TOKENVERIFY_PATH, no_constraint);
