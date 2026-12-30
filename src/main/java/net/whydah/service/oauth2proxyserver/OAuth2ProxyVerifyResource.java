@@ -1,6 +1,5 @@
 package net.whydah.service.oauth2proxyserver;
 
-import org.glassfish.hk2.api.Immediate;
 
 import jakarta.inject.Singleton;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,7 +14,6 @@ import net.whydah.util.JwtUtils;
 @Path(OAuth2ProxyVerifyResource.OAUTH2TOKENVERIFY_PATH)
 @Produces(MediaType.APPLICATION_JSON)
 @Singleton
-@Immediate
 public class OAuth2ProxyVerifyResource {
     public static final String OAUTH2TOKENVERIFY_PATH = "/verify";
 
