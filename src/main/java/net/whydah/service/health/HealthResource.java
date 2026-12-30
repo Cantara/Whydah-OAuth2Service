@@ -34,6 +34,13 @@ public class HealthResource {
     private ClientService clientService;
     static String resultJson = "";
     private String applicationInstanceName = "";
+    /**
+     * oauth2.health.details=true adds the host IPs, the STS and UAS addresses and every client
+     * (client id, application id, name, URLs) to the public health response. Off by default:
+     * that is a map of the installation for anyone who can reach /oauth2/health.
+     */
+    static final String DETAILS_PROPERTY = "oauth2.health.details";
+    private boolean details = false;
 
  
     @Inject
@@ -42,6 +49,7 @@ public class HealthResource {
         	this.clientService = clientService;
         	this.credentialStore = cred;
             this.applicationInstanceName = Configuration.getString("applicationname");
+            this.details = Configuration.getBoolean(DETAILS_PROPERTY, false);
         } catch (Exception e) {
             this.applicationInstanceName = "Whydah-OAuth`2Service";
             log.warn("Unable to get applicationname from properties, using default", e);
@@ -118,6 +126,19 @@ public class HealthResource {
             log.warn("Error getting credential store information", e);
         }
 
+        if (!details) {
+            return "{\n" +
+                    "  \"Status\": \"OK\",\n" +
+                    "  \"Version\": \"" + getVersionNumber() + "\",\n" +
+                    "  \"now\": \"" + Instant.now().toString() + "\",\n" +
+                    "  \"DEFCON\": \"" + defcon + "\",\n" +
+                    "  \"hasApplicationToken\": \"" + hasAppToken + "\",\n" +
+                    "  \"hasValidApplicationToken\": \"" + hasValidAppToken + "\",\n" +
+                    "  \"hasApplicationsMetadata\": \"" + hasAppsMetadata + "\",\n" +
+                    "  \"ConfiguredApplications\": \"" + configuredApps + "\",\n" +
+                    "  \"running since\": \"" + WhydahUtil.getRunningSince() + "\"\n" +
+                    "}\n";
+        }
         return "{\n" +
                 "  \"Status\": \"OK\",\n" +
                 "  \"Version\": \"" + getVersion() + "\",\n" +
@@ -133,6 +154,21 @@ public class HealthResource {
                 "  \"running since\": \"" + WhydahUtil.getRunningSince() + "\",\n\n" +
                 "  \"clientIDs\": " + getClientIdsJson() + "\n" +
                 "}\n";
+    }
+
+    /** The version alone, without the host name and IPs that getVersion() appends. */
+    private String getVersionNumber() {
+        try {
+            URL r = this.getClass().getResource("/META-INF/maven/net.whydah.service/Whydah-OAuth2Service/pom.properties");
+            if (r != null) {
+                Properties p = new Properties();
+                p.load(r.openStream());
+                return p.getProperty("version", "unknown");
+            }
+        } catch (Exception e) {
+            log.debug("Problem reading version resource from classpath", e);
+        }
+        return "(DEV VERSION)";
     }
 
     private String getVersion() {

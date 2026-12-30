@@ -158,7 +158,9 @@ public class HealthResourceSpringIntegrationTest {
         assertTrue("Response should contain Status field", responseBody.contains("\"Status\""));
         assertTrue("Response should contain Version field", responseBody.contains("\"Version\""));
         assertTrue("Response should contain now field", responseBody.contains("\"now\""));
-        assertTrue("Response should contain IP field", responseBody.contains("\"IP\""));
+        // details are off by default: no host IPs, internal addresses or client list for the public
+        assertTrue("Response must not contain the IP field", !responseBody.contains("\"IP\""));
+        assertTrue("Response must not list the clients", !responseBody.contains("clientIDs"));
 
         // More detailed validation using JSON path
         response.then()
