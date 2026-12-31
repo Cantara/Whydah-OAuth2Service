@@ -144,6 +144,7 @@ public class OAuth2ProxyTokenResource {
             @FormParam("password") String password, //required if this was grant_type=password
             @FormParam("code_verifier") String code_verifier,
             @FormParam("client_id") String client_id,
+            @FormParam("client_secret") String f_client_secret, // client_secret_post, as the discovery document says
             String body,
             @Context UriInfo uriInfo,
             @Context HttpServletRequest request) throws Exception, AppException {
@@ -188,6 +189,12 @@ public class OAuth2ProxyTokenResource {
 
             if (client_id == null) {
                 throw AppExceptionCode.MISC_MISSING_PARAMS_9998;
+            }
+            if (client_secret == null) {
+                client_secret = f_client_secret != null ? f_client_secret : q_client_secret;
+            }
+            if (code_verifier == null) {
+                code_verifier = q_code_verifier;
             }
 
 

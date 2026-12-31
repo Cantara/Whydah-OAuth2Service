@@ -119,7 +119,7 @@ public class AccessTokenMapper {
                     .add("token_type", "bearer")
                     .add("nonce", nonce)
                     .add("expires_in", expireSec) //in seconds
-                    .add("refresh_token", ClientIDUtil.encrypt(userToken.getUserTokenId() + ":" + String.join(" ", userAuthorizedScope)));
+                    .add("refresh_token", RefreshTokenCodec.seal(clientId + ":" + userToken.getUserTokenId() + ":" + String.join(" ", userAuthorizedScope)));
 
             if (userAuthorizedScope.contains(SCOPE_OPENID)) {
                 //OpenID Connect requires "id_token"
