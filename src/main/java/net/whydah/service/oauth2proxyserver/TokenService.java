@@ -40,6 +40,7 @@ import net.whydah.sso.user.types.UserToken;
 import net.whydah.util.AccessTokenMapper;
 import net.whydah.util.ClientIDUtil;
 import net.whydah.util.Configuration;
+import net.whydah.util.RefreshTokenCodec;
 
 /**
  * Created by baardl on 09.08.17.
@@ -133,7 +134,7 @@ public class TokenService {
 			
 		} else if ("refresh_token".equalsIgnoreCase(grant_type)) {
 			log.info("TokenService - createAccessToken - refresh_token");
-			accessToken = refreshAccessToken(client_id, refresh_token, nonce);
+			accessToken = refreshAccessToken(client_id, refresh_token, nonce, authenticated);
 		}
 		log.debug("TokenService - createAccessToken - accessToken built: {} (length {})", accessToken != null, accessToken == null ? 0 : accessToken.length());
 		return accessToken;
@@ -261,6 +262,48 @@ public class TokenService {
 		return MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
 	}
 
+	/**
+	 * @return {user token id, scopes} from a refresh token this client may use. Tokens from before client
+	 * binding carry no client id: they need the app secret, and can be switched off with
+	 * oauth2.token.accept_legacy_refresh_tokens=false.
+	 */
+	private String[] refreshTokenContent(String client_id, String refresh_token, boolean authenticated) throws AppException {
+		if (RefreshTokenCodec.isBound(refresh_token)) {
+			String content = RefreshTokenCodec.open(refresh_token);
+			String[] bound = content == null ? new String[0] : content.split(":", 3);
+			if (bound.length < 3 || !bound[0].equals(client_id)) {
+				log.warn("refreshAccessToken - refresh token is changed or was issued to another client than {}", client_id);
+				throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
+			}
+			return new String[] { bound[1], bound[2] };
+		}
+		if (!authenticated || !acceptsLegacyRefreshTokens()) {
+			log.warn("refreshAccessToken - refused a refresh token without client binding from client {}", client_id);
+			throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
+		}
+		String decrypted = ClientIDUtil.decrypt(refresh_token);
+		String[] parts = decrypted == null ? new String[0] : decrypted.split(":", 2);
+		if (parts.length < 2) {
+			throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
+		}
+		log.info("refreshAccessToken - refresh token from before client binding, accepted for client {}", client_id);
+		return parts;
+	}
+
+	static final String LEGACY_REFRESH_PROPERTY = "oauth2.token.accept_legacy_refresh_tokens";
+	private Boolean legacyRefreshOverride;
+
+	void setAcceptLegacyRefreshTokensForTest(boolean accept) {
+		this.legacyRefreshOverride = accept;
+	}
+
+	boolean acceptsLegacyRefreshTokens() {
+		if (legacyRefreshOverride != null) {
+			return legacyRefreshOverride;
+		}
+		return !"false".equalsIgnoreCase(Configuration.getString(LEGACY_REFRESH_PROPERTY, "true").trim());
+	}
+
 	static final String PUBLIC_CLIENTS_PROPERTY = "oauth2.token.public_clients";
 	private Set<String> publicClientsOverride;
 
@@ -341,32 +384,14 @@ public class TokenService {
 	}
 
 
-	public String refreshAccessToken(String client_id, String refresh_token, String nonce) throws Exception, AppException {
+	public String refreshAccessToken(String client_id, String refresh_token, String nonce, boolean authenticated) throws Exception, AppException {
 		try {
 			log.info("refreshAccessToken called");
 			log.debug("refreshAccessToken - /token got refresh_token (length {})", refresh_token == null ? 0 : refresh_token.length());
 			log.info("refreshAccessToken - /token got client_id: {}", client_id);
 			log.info("refreshAccessToken - /token got nonce: {}", nonce);
 
-			String decrypt = ClientIDUtil.decrypt(refresh_token);
-			if (decrypt == null) {
-				throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
-			}
-			String[] parts = decrypt.split(":", 2);
-			if (decrypt.startsWith(AccessTokenMapper.REFRESH_TOKEN_V2)) {
-				// v2:<client id>:<user token id>:<scopes>, only for the app it was issued to
-				String[] v2 = decrypt.split(":", 4);
-				if (v2.length < 4 || !v2[1].equals(client_id)) {
-					log.warn("refreshAccessToken - refresh token was issued to another client than {}", client_id);
-					throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
-				}
-				parts = new String[] { v2[2], v2[3] };
-			} else {
-				log.info("refreshAccessToken - refresh token from before client binding, accepted for client {}", client_id);
-			}
-			if (parts.length < 2) {
-				throw AppExceptionCode.REFRESHTOKEN_INVALID_8005;
-			}
+			String[] parts = refreshTokenContent(client_id, refresh_token, authenticated);
 			String old_usertoken_id = parts[0];
 			log.info("refreshAccessToken - got old_usertoken_id: {}", old_usertoken_id);
 			String scopeList = parts[1];

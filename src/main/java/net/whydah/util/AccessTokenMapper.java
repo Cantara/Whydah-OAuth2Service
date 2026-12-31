@@ -32,9 +32,6 @@ import net.whydah.sso.user.types.UserToken;
  * Upgrade to support OpenID Connect
  */
 public class AccessTokenMapper {
-
-    /** Refresh tokens start with this and carry the client id, so only that client can use them. */
-    public static final String REFRESH_TOKEN_V2 = "v2:";
     private static final Logger log = getLogger(AccessTokenMapper.class);
 
     //Within the OpenID Connect specification, the standard scopes are defined as openid, profile, email, address, and phone
@@ -122,7 +119,7 @@ public class AccessTokenMapper {
                     .add("token_type", "bearer")
                     .add("nonce", nonce)
                     .add("expires_in", expireSec) //in seconds
-                    .add("refresh_token", ClientIDUtil.encrypt(REFRESH_TOKEN_V2 + clientId + ":" + userToken.getUserTokenId() + ":" + String.join(" ", userAuthorizedScope)));
+                    .add("refresh_token", RefreshTokenCodec.seal(clientId + ":" + userToken.getUserTokenId() + ":" + String.join(" ", userAuthorizedScope)));
 
             if (userAuthorizedScope.contains(SCOPE_OPENID)) {
                 //OpenID Connect requires "id_token"

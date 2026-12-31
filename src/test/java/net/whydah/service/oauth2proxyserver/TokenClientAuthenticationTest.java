@@ -28,8 +28,8 @@ import net.whydah.service.errorhandling.AppException;
 import net.whydah.service.errorhandling.AppExceptionCode;
 import net.whydah.sso.application.types.Application;
 import net.whydah.sso.application.types.ApplicationSecurity;
-import net.whydah.util.AccessTokenMapper;
 import net.whydah.util.ClientIDUtil;
+import net.whydah.util.RefreshTokenCodec;
 
 /**
  * The token endpoint must know which app is asking, and only give that app what was issued to it:
@@ -162,13 +162,13 @@ public class TokenClientAuthenticationTest {
 
     @Test
     public void refreshTokenNeedsTheSecret() throws Throwable {
-        String rt = ClientIDUtil.encrypt(AccessTokenMapper.REFRESH_TOKEN_V2 + APP_A + ":ut-1:openid");
+        String rt = RefreshTokenCodec.seal(APP_A + ":ut-1:openid");
         assertRefused(AppExceptionCode.SECRET_INVALID_8006, () -> tokenService.buildToken(APP_A, null, "refresh_token", null, "n", null, rt, null, null, null));
     }
 
     @Test
     public void refreshTokenOnlyWorksForTheAppItWasIssuedTo() throws Throwable {
-        String rt = ClientIDUtil.encrypt(AccessTokenMapper.REFRESH_TOKEN_V2 + APP_A + ":ut-1:openid email");
+        String rt = RefreshTokenCodec.seal(APP_A + ":ut-1:openid email");
         assertRefused(AppExceptionCode.REFRESHTOKEN_INVALID_8005, () -> tokenService.buildToken(APP_B, SECRET_B, "refresh_token", null, "n", null, rt, null, null, null));
 
         // for its own app it gets past the binding and on to the user token lookup
@@ -193,6 +193,41 @@ public class TokenClientAuthenticationTest {
         } catch (RuntimeException e) {
             assertSame(reached, e);
         }
+    }
+
+    @Test
+    public void publicClientCannotUseARefreshTokenWithoutClientBinding() throws Throwable {
+        tokenService.setPublicClientsForTest(Set.of(APP_A));
+        String old = ClientIDUtil.encrypt("ut-1:openid");
+        assertRefused(AppExceptionCode.REFRESHTOKEN_INVALID_8005, () -> tokenService.buildToken(APP_A, null, "refresh_token", null, "n", null, old, null, null, null));
+    }
+
+    @Test
+    public void publicClientCanUseItsOwnBoundRefreshToken() throws Throwable {
+        tokenService.setPublicClientsForTest(Set.of(APP_A));
+        RuntimeException reached = new RuntimeException("reached the user token lookup");
+        when(authorizationService.refreshUserTokenFromUserTokenId(eq("ut-1"))).thenThrow(reached);
+        try {
+            tokenService.buildToken(APP_A, null, "refresh_token", null, "n", null, RefreshTokenCodec.seal(APP_A + ":ut-1:openid"), null, null, null);
+            fail("expected the stubbed lookup to be reached");
+        } catch (RuntimeException e) {
+            assertSame(reached, e);
+        }
+    }
+
+    @Test
+    public void changedRefreshTokenIsRefused() throws Throwable {
+        String rt = RefreshTokenCodec.seal(APP_A + ":ut-1:openid");
+        int i = rt.length() / 2;
+        String changed = rt.substring(0, i) + (rt.charAt(i) == 'A' ? 'B' : 'A') + rt.substring(i + 1);
+        assertRefused(AppExceptionCode.REFRESHTOKEN_INVALID_8005, () -> tokenService.buildToken(APP_A, SECRET_A, "refresh_token", null, "n", null, changed, null, null, null));
+    }
+
+    @Test
+    public void oldRefreshTokensCanBeSwitchedOff() throws Throwable {
+        tokenService.setAcceptLegacyRefreshTokensForTest(false);
+        String old = ClientIDUtil.encrypt("ut-1:openid");
+        assertRefused(AppExceptionCode.REFRESHTOKEN_INVALID_8005, () -> tokenService.buildToken(APP_A, SECRET_A, "refresh_token", null, "n", null, old, null, null, null));
     }
 
     @Test
